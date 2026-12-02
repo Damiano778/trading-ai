@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+ from datetime import datetime, timezone
 from typing import Optional, Literal
 import math, os, re, time
 
@@ -50,6 +50,11 @@ def fetch_crypto(symbol: str, interval: str, limit: int = 500) -> pd.DataFrame:
     try:
         r = requests.get("https://api.binance.com/api/v3/klines",
                          params={"symbol":symbol, "interval":BINANCE_INTERVALS[interval], "limit":min(max(limit, 100), 1000)}, timeout=15)
+              if r.status_code == 451:
+            yahoo_symbol = symbol[:-4] + "-USD" if symbol.endswith("USDT") else symbol
+            if interval == "4h":
+                raise HTTPException(422, "Timeframe 4h non disponibile nella fonte alternativa.")
+            return fetch_stock(yahoo_symbol, interval)
         if r.status_code == 400:
             raise HTTPException(404, f"Simbolo {symbol} non trovato su Binance. Esempio: BTCUSDT.")
         r.raise_for_status(); rows = r.json()
